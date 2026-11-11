@@ -8,6 +8,7 @@
 #include "../src/Transformers/TerminalCommandTransformer.cpp"
 #include "../src/Transformers/InstructionTransformer.cpp"
 #include "../src/Transformers/PinoutTransformer.cpp"
+#include "../src/Transformers/LcdScreenTransformer.cpp"
 #include "../src/Transformers/AtTransformer.cpp"
 #include "../src/Transformers/InfraredRemoteTransformer.cpp"
 #include "../src/Transformers/Bpio2Transformer.cpp"
@@ -61,6 +62,7 @@
 #include "Transformers/test_TerminalCommandTransformer.cpp"
 #include "Transformers/test_InstructionTransformer.cpp"
 #include "Transformers/test_PinoutTransformer.cpp"
+#include "Transformers/test_LcdScreenTransformer.cpp"
 #include "Transformers/test_AtTransformer.cpp"
 #include "Transformers/test_InfraredRemoteTransformer.cpp"
 #include "Transformers/test_Bpio2Transformer.cpp"
@@ -126,6 +128,7 @@ int main(int, char**) {
     runTerminalCommandTransformerTests();
     runInstructionTransformerTests();
     runPinoutTransformerTests();
+    runLcdScreenTransformerTests();
     runAtTransformerTests();
     runInfraredRemoteTransformerTests();
     runBpio2TransformerTests();
