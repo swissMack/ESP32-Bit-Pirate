@@ -59,6 +59,9 @@ private:
     // Show WebUI IP
     void handleWebUi(const TerminalCommand& cmd);
 
+    // Restart straight into the Web CLI (WiFi Connect), no button press
+    void handleWebUiStart();
+
     // Spoof Mac addr
     void handleSpoof(const TerminalCommand& cmd);
 

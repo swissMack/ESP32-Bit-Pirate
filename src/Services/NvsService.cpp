@@ -68,6 +68,18 @@ OneShotBootMode NvsService::consumeOneShotBootMode() {
     return mode;
 }
 
+void NvsService::saveOneShotWebCli() {
+    preferences.putBool(ONE_SHOT_WEBCLI_KEY, true);
+}
+
+bool NvsService::consumeOneShotWebCli() {
+    bool requested = preferences.getBool(ONE_SHOT_WEBCLI_KEY, false);
+    if (requested) {
+        preferences.remove(ONE_SHOT_WEBCLI_KEY);
+    }
+    return requested;
+}
+
 void NvsService::saveOneShotUsbUartBridgeConfig(uint8_t rxPin, uint8_t txPin, bool inverted) {
     preferences.putUChar("oneshot_uart_rx", rxPin);
     preferences.putUChar("oneshot_uart_tx", txPin);

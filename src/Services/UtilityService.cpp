@@ -11,6 +11,10 @@ uint32_t UtilityService::nowUs() const {
     return ::micros();
 }
 
+void UtilityService::restart() const {
+    esp_restart();
+}
+
 void UtilityService::sleepMs(uint32_t durationMs) const {
     ::delay(durationMs);
 }

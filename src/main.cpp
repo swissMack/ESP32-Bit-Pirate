@@ -177,10 +177,14 @@ void setup() {
     UtilityService utilityService;
     GlobalState& state = GlobalState::getInstance();
 
-    // Select the terminal type
+    // Select the terminal type: WiFi Connect if "webui start" asked for it
+    // (one boot only), otherwise the usual selection
     HorizontalSelector selector(deviceView, deviceInput, utilityService);
     TerminalTypeConfigurator configurator(selector);
-    TerminalTypeEnum terminalType = configurator.configure();
+    bootNvsService.open();
+    TerminalTypeEnum terminalType = bootNvsService.consumeOneShotWebCli()
+        ? TerminalTypeEnum::WiFiClient
+        : configurator.configure();
     std::string webIp = "0.0.0.0";
 
     // Configure Wi-Fi if needed

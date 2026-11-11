@@ -12,6 +12,9 @@ public:
     std::vector<std::pair<std::string, std::string>> savedStrings;
     uint32_t openCalls = 0;
     uint32_t closeCalls = 0;
+    bool oneShotWebCli = false;
+
+    void saveOneShotWebCli() override { oneShotWebCli = true; }
 
     void open() override { ++openCalls; }
     void close() override { ++closeCalls; }

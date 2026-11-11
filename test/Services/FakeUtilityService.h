@@ -16,6 +16,9 @@ public:
     bool advanceTimeOnSleep = false;
     uint32_t randomValue = 0;
     int32_t randomRangeValue = 0;
+    mutable uint32_t restartCalls = 0;
+
+    void restart() const override { ++restartCalls; }
 
     uint32_t nowMs() const override {
         if (!nowMsValues.empty()) {

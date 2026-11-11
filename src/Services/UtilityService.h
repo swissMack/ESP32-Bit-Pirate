@@ -10,4 +10,5 @@ public:
     void sleepUs(uint32_t durationUs) const override;
     uint32_t randomUint32() const override;
     int32_t randomRange(int32_t minInclusive, int32_t maxExclusive) const override;
+    void restart() const override;
 };
