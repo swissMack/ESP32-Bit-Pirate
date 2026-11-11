@@ -63,6 +63,7 @@
 #include "Transformers/test_InstructionTransformer.cpp"
 #include "Transformers/test_PinoutTransformer.cpp"
 #include "Transformers/test_LcdScreenTransformer.cpp"
+#include "Views/test_CompositeDeviceView.cpp"
 #include "Transformers/test_AtTransformer.cpp"
 #include "Transformers/test_InfraredRemoteTransformer.cpp"
 #include "Transformers/test_Bpio2Transformer.cpp"
@@ -129,6 +130,7 @@ int main(int, char**) {
     runInstructionTransformerTests();
     runPinoutTransformerTests();
     runLcdScreenTransformerTests();
+    runCompositeDeviceViewTests();
     runAtTransformerTests();
     runInfraredRemoteTransformerTests();
     runBpio2TransformerTests();

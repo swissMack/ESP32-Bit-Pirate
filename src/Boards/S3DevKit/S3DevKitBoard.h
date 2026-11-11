@@ -3,6 +3,8 @@
 #ifdef DEVICE_S3DEVKIT
 
 #include "Boards/Common/Views/RgbLedView.h"
+#include "Boards/Common/Views/LcdView.h"
+#include "Boards/Common/Views/CompositeDeviceView.h"
 #include "Boards/Common/Inputs/DefaultInput.h"
 #include "Boards/Common/Serial/BoardHostSerial.h"
 
@@ -15,7 +17,9 @@ public:
 
 private:
     BoardHostSerial hostSerial;
-    RgbLedView deviceView{LED_PIN};
+    RgbLedView ledView{LED_PIN};
+    LcdView lcdView{LCD_SDA_PIN, LCD_SCL_PIN};
+    CompositeDeviceView deviceView{ledView, lcdView};
     DefaultInput deviceInput;
 };
 
