@@ -22,13 +22,12 @@ std::vector<Pin> parsePins(const PinoutConfig& config) {
     for (const auto& m : config.getMappings()) {
         size_t pos = m.find(marker);
         if (pos == std::string::npos || pos == 0) continue;
-        std::string num = m.substr(pos + marker.size());
-        if (num.empty()) continue;
-        bool digits = true;
-        for (char c : num) {
-            if (c < '0' || c > '9') { digits = false; break; }
-        }
-        if (!digits) continue;
+        // Leading digits only: PinoutTransformer may append " ..." to a line.
+        size_t start = pos + marker.size();
+        size_t end = start;
+        while (end < m.size() && m[end] >= '0' && m[end] <= '9') end++;
+        if (end == start) continue;
+        std::string num = m.substr(start, end - start);
         std::string name = m.substr(0, pos);
         size_t sp = name.rfind(' ');
         if (sp != std::string::npos) name = name.substr(sp + 1);  // multi-word: last word

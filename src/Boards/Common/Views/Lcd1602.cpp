@@ -100,8 +100,9 @@ bool Lcd1602::readPort(uint8_t& value) {
 
 // Latches one nibble already placed on P4..P7 (plus RS/backlight bits).
 bool Lcd1602::pulse(uint8_t bits) {
-    bool ok = sendPort(bits | EN);
-    delayMicroseconds(1);            // E high >= 450 ns
+    // RS/data settle with E low first (tAS), then E rises, then falls.
+    bool ok = sendPort(bits & ~EN);
+    ok = sendPort(bits | EN) && ok;  // each I2C write is far longer than 450 ns
     ok = sendPort(bits & ~EN) && ok;
     delayMicroseconds(50);           // most commands need > 37 us
     return ok;
@@ -135,18 +136,49 @@ bool Lcd1602::initLcd() {
     return ok;
 }
 
+// True only if both lines read high with the pins released AND still read
+// high with a pull-down enabled, i.e. real external pull-ups exist.
+bool Lcd1602::busHasPullups() {
+    busFree();
+    delayMicroseconds(20);
+    if (!digitalRead(sda) || !digitalRead(scl)) return false;
+    pinMode(sda, INPUT_PULLDOWN);
+    pinMode(scl, INPUT_PULLDOWN);
+    delayMicroseconds(20);
+    bool ok = digitalRead(sda) && digitalRead(scl);
+    busFree();
+    return ok;
+}
+
+// Frees a slave that holds SDA low: up to 9 SCL clocks, then a STOP.
+void Lcd1602::recoverBus() {
+    busFree();
+    delayMicroseconds(HALF_US);
+    for (uint8_t i = 0; i < 9 && digitalRead(sda) == LOW; i++) {
+        sclLow();
+        delayMicroseconds(HALF_US);
+        sclHigh();
+        delayMicroseconds(HALF_US);
+    }
+    stop();
+}
+
 bool Lcd1602::begin(uint8_t sdaPin, uint8_t sclPin) {
     sda = sdaPin;
     scl = sclPin;
     found = false;
-    busFree();
-    delayMicroseconds(HALF_US);
+    recoverBus();
+    if (!busHasPullups()) return false;   // nothing attached, or no pull-ups
     for (uint8_t a : {uint8_t(0x27), uint8_t(0x3F)}) {
-        if (probe(a)) {
-            addr = a;
-            found = initLcd();
-            return found;
-        }
+        if (!probe(a)) continue;
+        addr = a;
+        // ACK alone is not proof: a port write must read back (P3 masked).
+        uint8_t back = 0;
+        const uint8_t pattern = 0xA0 | BACKLIGHT;
+        if (!sendPort(pattern) || !readPort(back) ||
+            (back & ~BACKLIGHT) != (pattern & ~BACKLIGHT)) continue;
+        found = initLcd();
+        return found;
     }
     return false;
 }

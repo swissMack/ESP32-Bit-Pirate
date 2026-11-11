@@ -81,9 +81,9 @@ void test_spi_four() {
 }
 
 void test_three_pins() {
-    auto p = LcdScreenTransformer::pinPages(cfg("2WIRE", {"IO GPIO 11", "CLK GPIO 12", "RST GPIO 14"}));
+    auto p = LcdScreenTransformer::pinPages(cfg("2WIRE", {"DATA GPIO 11", "CLK GPIO 12", "RST GPIO 14"}));
     TEST_ASSERT_EQUAL_UINT32(1, p.size());
-    expectScreen("IO IO11 CK IO12 ", "RS IO14         ", p[0]);
+    expectScreen("DI IO11 CK IO12 ", "RS IO14         ", p[0]);
 }
 
 void test_abbreviations() {
@@ -103,6 +103,14 @@ void test_five_pins_two_pages() {
     TEST_ASSERT_EQUAL_UINT32(2, p.size());
     expectScreen("SC IO5          ", "                ", p[1]);
     expectScreen("SC IO1  SC IO2  ", "SC IO3  SC IO4  ", p[0]);
+}
+
+void test_jtag_ellipsis_keeps_fourth_pin() {
+    // PinoutTransformer appends " ..." to the 4th JTAG line when more pins exist.
+    auto p = LcdScreenTransformer::pinPages(
+        cfg("JTAG", {"SCAN GPIO 4", "SCAN GPIO 5", "SCAN GPIO 6", "SCAN GPIO 7 ..."}));
+    TEST_ASSERT_EQUAL_UINT32(1, p.size());
+    expectScreen("SC IO4  SC IO5  ", "SC IO6  SC IO7  ", p[0]);
 }
 
 void test_multiword_two_pins_use_last_word() {
@@ -153,6 +161,7 @@ void runLcdScreenTransformerTests() {
     RUN_TEST(test_three_pins);
     RUN_TEST(test_abbreviations);
     RUN_TEST(test_five_pins_two_pages);
+    RUN_TEST(test_jtag_ellipsis_keeps_fourth_pin);
     RUN_TEST(test_multiword_two_pins_use_last_word);
     RUN_TEST(test_multiword_many_pins_use_last_word);
     RUN_TEST(test_hduart_single_word_slash_name);

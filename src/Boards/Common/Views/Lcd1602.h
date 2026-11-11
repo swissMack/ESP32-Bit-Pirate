@@ -27,6 +27,8 @@ public:
 
 private:
     void busFree();
+    bool busHasPullups();
+    void recoverBus();
     void sdaHigh();
     void sdaLow();
     void sclHigh();
