@@ -178,7 +178,10 @@ uint32_t Lcd1602::selfTest(uint32_t rounds) {
         if (i & 2) nibble = (uint8_t)~nibble & 0x0F;
         uint8_t pattern = (nibble << 4) | BACKLIGHT | ((i & 4) ? RS : 0);
         uint8_t back = 0;
-        if (!sendPort(pattern) || !readPort(back) || back != pattern) bad++;
+        // P3 is masked out: on the FC-113 it drives an NPN base through a
+        // resistor, so the weak PCF8574 pull-up sags and P3 can read back 0.
+        if (!sendPort(pattern) || !readPort(back) ||
+            (back & ~BACKLIGHT) != (pattern & ~BACKLIGHT)) bad++;
     }
     sendPort(BACKLIGHT);             // restore idle: E low, backlight on
     return bad;
