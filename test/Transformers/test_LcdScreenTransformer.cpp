@@ -102,7 +102,26 @@ void test_five_pins_two_pages() {
         cfg("JTAG", {"SCAN GPIO 1", "SCAN GPIO 2", "SCAN GPIO 3", "SCAN GPIO 4", "SCAN GPIO 5"}));
     TEST_ASSERT_EQUAL_UINT32(2, p.size());
     expectScreen("SC IO5          ", "                ", p[1]);
-    TEST_ASSERT_EQUAL_UINT32(16, p[0][0].size());
+    expectScreen("SC IO1  SC IO2  ", "SC IO3  SC IO4  ", p[0]);
+}
+
+void test_multiword_two_pins_use_last_word() {
+    auto p = LcdScreenTransformer::pinPages(cfg("RFID", {"RFID SDA GPIO 15", "RFID SCL GPIO 16"}));
+    TEST_ASSERT_EQUAL_UINT32(1, p.size());
+    expectScreen("RFID  SDA  IO15 ", "GND   SCL  IO16 ", p[0]);
+}
+
+void test_multiword_many_pins_use_last_word() {
+    auto p = LcdScreenTransformer::pinPages(
+        cfg("INFRARED", {"IR TX GPIO 4", "IR RX GPIO 5", "CLK GPIO 12"}));
+    TEST_ASSERT_EQUAL_UINT32(1, p.size());
+    TEST_ASSERT_EQUAL_STRING("TX IO4  RX IO5  ", p[0][0].c_str());
+}
+
+void test_hduart_single_word_slash_name() {
+    auto p = LcdScreenTransformer::pinPages(cfg("HDUART", {"RX/TX GPIO 17"}));
+    TEST_ASSERT_EQUAL_UINT32(1, p.size());
+    TEST_ASSERT_EQUAL_STRING("HDUAR RX/T IO17 ", p[0][0].c_str());
 }
 
 void test_long_mode_name() {
@@ -134,6 +153,9 @@ void runLcdScreenTransformerTests() {
     RUN_TEST(test_three_pins);
     RUN_TEST(test_abbreviations);
     RUN_TEST(test_five_pins_two_pages);
+    RUN_TEST(test_multiword_two_pins_use_last_word);
+    RUN_TEST(test_multiword_many_pins_use_last_word);
+    RUN_TEST(test_hduart_single_word_slash_name);
     RUN_TEST(test_long_mode_name);
     RUN_TEST(test_no_pins);
 }

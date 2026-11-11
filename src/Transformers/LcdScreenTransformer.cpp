@@ -29,7 +29,11 @@ std::vector<Pin> parsePins(const PinoutConfig& config) {
             if (c < '0' || c > '9') { digits = false; break; }
         }
         if (!digits) continue;
-        pins.push_back({m.substr(0, pos), num});
+        std::string name = m.substr(0, pos);
+        size_t sp = name.rfind(' ');
+        if (sp != std::string::npos) name = name.substr(sp + 1);  // multi-word: last word
+        if (name.empty()) continue;
+        pins.push_back({name, num});
     }
     return pins;
 }
