@@ -1,0 +1,185 @@
+#include "Lcd1602.h"
+
+#include <Arduino.h>
+
+namespace {
+constexpr uint8_t RS = 0x01;
+constexpr uint8_t EN = 0x04;
+constexpr uint8_t BACKLIGHT = 0x08;
+constexpr uint8_t HALF_US = 5;
+}
+
+void Lcd1602::sdaHigh() { pinMode(sda, INPUT); }
+void Lcd1602::sdaLow() { digitalWrite(sda, LOW); pinMode(sda, OUTPUT); }
+void Lcd1602::sclHigh() { pinMode(scl, INPUT); }
+void Lcd1602::sclLow() { digitalWrite(scl, LOW); pinMode(scl, OUTPUT); }
+
+void Lcd1602::busFree() {
+    sdaHigh();
+    sclHigh();
+}
+
+bool Lcd1602::start() {
+    sdaHigh();
+    sclHigh();
+    delayMicroseconds(HALF_US);
+    sdaLow();
+    delayMicroseconds(HALF_US);
+    sclLow();
+    return true;
+}
+
+void Lcd1602::stop() {
+    sdaLow();
+    delayMicroseconds(HALF_US);
+    sclHigh();
+    delayMicroseconds(HALF_US);
+    sdaHigh();
+    delayMicroseconds(HALF_US);
+}
+
+bool Lcd1602::writeByteBus(uint8_t value) {
+    for (uint8_t i = 0; i < 8; i++) {
+        if (value & 0x80) sdaHigh(); else sdaLow();
+        value <<= 1;
+        delayMicroseconds(HALF_US);
+        sclHigh();
+        delayMicroseconds(HALF_US);
+        sclLow();
+    }
+    sdaHigh();                       // release for the ACK bit
+    delayMicroseconds(HALF_US);
+    sclHigh();
+    delayMicroseconds(HALF_US);
+    bool ack = digitalRead(sda) == LOW;
+    sclLow();
+    return ack;
+}
+
+uint8_t Lcd1602::readByteBus(bool ack) {
+    uint8_t value = 0;
+    sdaHigh();
+    for (uint8_t i = 0; i < 8; i++) {
+        delayMicroseconds(HALF_US);
+        sclHigh();
+        delayMicroseconds(HALF_US);
+        value = (value << 1) | (digitalRead(sda) ? 1 : 0);
+        sclLow();
+    }
+    if (ack) sdaLow(); else sdaHigh();
+    delayMicroseconds(HALF_US);
+    sclHigh();
+    delayMicroseconds(HALF_US);
+    sclLow();
+    sdaHigh();
+    return value;
+}
+
+bool Lcd1602::probe(uint8_t a) {
+    start();
+    bool ack = writeByteBus(a << 1);
+    stop();
+    return ack;
+}
+
+bool Lcd1602::sendPort(uint8_t value) {
+    start();
+    bool ok = writeByteBus(addr << 1);
+    ok = ok && writeByteBus(value);
+    stop();
+    return ok;
+}
+
+bool Lcd1602::readPort(uint8_t& value) {
+    start();
+    bool ok = writeByteBus((addr << 1) | 1);
+    if (ok) value = readByteBus(false);
+    stop();
+    return ok;
+}
+
+// Latches one nibble already placed on P4..P7 (plus RS/backlight bits).
+bool Lcd1602::pulse(uint8_t bits) {
+    bool ok = sendPort(bits | EN);
+    delayMicroseconds(1);            // E high >= 450 ns
+    ok = sendPort(bits & ~EN) && ok;
+    delayMicroseconds(50);           // most commands need > 37 us
+    return ok;
+}
+
+bool Lcd1602::sendNibble(uint8_t nibble, bool rs) {
+    return pulse(((nibble & 0x0F) << 4) | BACKLIGHT | (rs ? RS : 0));
+}
+
+bool Lcd1602::sendByte(uint8_t value, bool rs) {
+    bool ok = sendNibble(value >> 4, rs);
+    return sendNibble(value & 0x0F, rs) && ok;
+}
+
+bool Lcd1602::initLcd() {
+    delay(50);                       // power-up, > 40 ms
+    bool ok = sendPort(BACKLIGHT);
+    ok = sendNibble(0x3, false) && ok;
+    delay(5);                        // > 4.1 ms
+    ok = sendNibble(0x3, false) && ok;
+    delayMicroseconds(150);          // > 100 us
+    ok = sendNibble(0x3, false) && ok;
+    delayMicroseconds(150);
+    ok = sendNibble(0x2, false) && ok;   // switch to 4-bit
+    delayMicroseconds(150);
+    ok = sendByte(0x28, false) && ok;    // 4-bit, 2 lines, 5x8
+    ok = sendByte(0x0C, false) && ok;    // display on, no cursor
+    ok = sendByte(0x06, false) && ok;    // increment, no shift
+    ok = sendByte(0x01, false) && ok;    // clear
+    delay(2);                            // clear takes ~1.52 ms
+    return ok;
+}
+
+bool Lcd1602::begin(uint8_t sdaPin, uint8_t sclPin) {
+    sda = sdaPin;
+    scl = sclPin;
+    found = false;
+    busFree();
+    delayMicroseconds(HALF_US);
+    for (uint8_t a : {uint8_t(0x27), uint8_t(0x3F)}) {
+        if (probe(a)) {
+            addr = a;
+            found = initLcd();
+            return found;
+        }
+    }
+    return false;
+}
+
+bool Lcd1602::present() const { return found; }
+uint8_t Lcd1602::address() const { return addr; }
+
+bool Lcd1602::write(const LcdScreen& screen) {
+    if (!found) return false;
+    bool ok = true;
+    for (uint8_t row = 0; row < 2; row++) {
+        ok = sendByte(row == 0 ? 0x80 : 0xC0, false) && ok;   // set DDRAM address
+        const std::string& line = screen[row];
+        for (uint8_t i = 0; i < 16; i++) {
+            char c = i < line.size() ? line[i] : ' ';
+            ok = sendByte((uint8_t)c, true) && ok;
+        }
+    }
+    return ok;
+}
+
+uint32_t Lcd1602::selfTest(uint32_t rounds) {
+    if (!found) return rounds;
+    uint32_t bad = 0;
+    for (uint32_t i = 0; i < rounds; i++) {
+        // E low and RW low always; alternate data nibbles and RS. The LCD only
+        // latches on the E falling edge, so it ignores all of this.
+        uint8_t nibble = (i & 1) ? 0x5 : 0xA;
+        if (i & 2) nibble = (uint8_t)~nibble & 0x0F;
+        uint8_t pattern = (nibble << 4) | BACKLIGHT | ((i & 4) ? RS : 0);
+        uint8_t back = 0;
+        if (!sendPort(pattern) || !readPort(back) || back != pattern) bad++;
+    }
+    sendPort(BACKLIGHT);             // restore idle: E low, backlight on
+    return bad;
+}
