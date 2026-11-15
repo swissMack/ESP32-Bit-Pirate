@@ -18,3 +18,9 @@ char SerialTerminalInput::readChar() {
     }
     return KEY_NONE;
 }
+
+bool SerialTerminalInput::readByte(uint8_t& out) {
+    if (!hostSerial.available()) return false;
+    out = static_cast<uint8_t>(hostSerial.read());
+    return true;
+}

@@ -13,6 +13,7 @@ public:
     char handler() override;
     void waitPress(uint32_t timeoutMs) override;
     char readChar() override;
+    bool readByte(uint8_t& out) override;
 
 private:
     IHostSerial& hostSerial;

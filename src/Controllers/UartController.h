@@ -50,6 +50,10 @@ private:
     // Start bidirectional UART bridge
     void handleBridge();
 
+    // Binary-safe bridge for tools like esptool: every byte, 0x00 included,
+    // passes through untouched. USB serial terminal only.
+    void handleBridgeRaw();
+
     // Perform ascii read
     void handleRead(const TerminalCommand& cmd);
 

@@ -156,6 +156,7 @@ void HelpShell::cmdUart() {
         "raw                  - Receive raw hex data",
         "write [text]         - Send at current baud",
         "bridge               - Full-duplex mode",
+        "bridge raw           - Binary-safe (esptool), USB only",
         "at                   - AT commands operations",
         "emulator             - Emulate UART device",
         "trigger [pattern]    - Send response on pattern",
