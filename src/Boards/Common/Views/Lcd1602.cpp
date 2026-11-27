@@ -6,12 +6,14 @@ namespace {
 constexpr uint8_t RS = 0x01;
 constexpr uint8_t EN = 0x04;
 constexpr uint8_t BACKLIGHT = 0x08;
-constexpr uint8_t HALF_US = 5;
+// Half an I2C clock period. 20 us (~25 kHz) gives the ESP32's own ~45 kOhm
+// pull-ups time to raise the lines; no external pull-ups are needed.
+constexpr uint8_t HALF_US = 20;
 }
 
-void Lcd1602::sdaHigh() { pinMode(sda, INPUT); }
+void Lcd1602::sdaHigh() { pinMode(sda, INPUT_PULLUP); }
 void Lcd1602::sdaLow() { digitalWrite(sda, LOW); pinMode(sda, OUTPUT); }
-void Lcd1602::sclHigh() { pinMode(scl, INPUT); }
+void Lcd1602::sclHigh() { pinMode(scl, INPUT_PULLUP); }
 void Lcd1602::sclLow() { digitalWrite(scl, LOW); pinMode(scl, OUTPUT); }
 
 void Lcd1602::busFree() {
@@ -82,12 +84,19 @@ bool Lcd1602::probe(uint8_t a) {
     return ack;
 }
 
+// A port write sets all eight PCF8574 outputs at once, so repeating it is
+// harmless: retry a few times before calling it failed. On the marginal
+// 3.3 V-into-5 V bus with only internal pull-ups, one miss in many is normal.
 bool Lcd1602::sendPort(uint8_t value) {
-    start();
-    bool ok = writeByteBus(addr << 1);
-    ok = ok && writeByteBus(value);
-    stop();
-    return ok;
+    for (uint8_t attempt = 0; attempt < 3; attempt++) {
+        start();
+        bool ok = writeByteBus(addr << 1);
+        ok = ok && writeByteBus(value);
+        stop();
+        if (ok) return true;
+        recoverBus();
+    }
+    return false;
 }
 
 bool Lcd1602::readPort(uint8_t& value) {
@@ -136,18 +145,14 @@ bool Lcd1602::initLcd() {
     return ok;
 }
 
-// True only if both lines read high with the pins released AND still read
-// high with a pull-down enabled, i.e. real external pull-ups exist.
+// True if both lines idle high once released. The released lines use the
+// ESP32's internal pull-ups, so external ones are optional; an empty header
+// also reads high, and the address probe plus the port read-back in begin()
+// are what prove an LCD is there.
 bool Lcd1602::busHasPullups() {
     busFree();
-    delayMicroseconds(20);
-    if (!digitalRead(sda) || !digitalRead(scl)) return false;
-    pinMode(sda, INPUT_PULLDOWN);
-    pinMode(scl, INPUT_PULLDOWN);
-    delayMicroseconds(20);
-    bool ok = digitalRead(sda) && digitalRead(scl);
-    busFree();
-    return ok;
+    delayMicroseconds(100);
+    return digitalRead(sda) && digitalRead(scl);
 }
 
 // Frees a slave that holds SDA low: up to 9 SCL clocks, then a STOP.
@@ -177,7 +182,10 @@ bool Lcd1602::begin(uint8_t sdaPin, uint8_t sclPin) {
         const uint8_t pattern = 0xA0 | BACKLIGHT;
         if (!sendPort(pattern) || !readPort(back) ||
             (back & ~BACKLIGHT) != (pattern & ~BACKLIGHT)) continue;
-        found = initLcd();
+        // The read-back proved the chip is there; a failed init is retried
+        // and never hides the LCD for the rest of the session.
+        found = true;
+        for (uint8_t attempt = 0; attempt < 3 && !initLcd(); attempt++) {}
         return found;
     }
     return false;

@@ -62,28 +62,28 @@ void test_adapter_truncates() {
 }
 
 void test_i2c() {
-    auto p = LcdScreenTransformer::pinPages(cfg("I2C", {"SDA GPIO 15", "SCL GPIO 16", "FREQ 100000"}));
+    auto p = LcdScreenTransformer::pinPages(cfg("I2C", {"SDA GPIO 13", "SCL GPIO 12", "FREQ 100000"}));
     TEST_ASSERT_EQUAL_UINT32(1, p.size());
-    expectScreen("I2C   SDA  IO15 ", "GND   SCL  IO16 ", p[0]);
+    expectScreen("I2C   SDA  IO0  ", "GND   SCL  IO1  ", p[0]);
 }
 
 void test_onewire() {
     auto p = LcdScreenTransformer::pinPages(cfg("1WIRE", {"DATA GPIO 6"}));
     TEST_ASSERT_EQUAL_UINT32(1, p.size());
-    expectScreen("1WIRE DATA IO6  ", "GND             ", p[0]);
+    expectScreen("1WIRE DATA G6   ", "GND             ", p[0]);
 }
 
 void test_spi_four() {
     auto p = LcdScreenTransformer::pinPages(
-        cfg("SPI", {"MOSI GPIO 13", "MISO GPIO 10", "CLK GPIO 12", "CS GPIO 11"}));
+        cfg("SPI", {"MOSI GPIO 15", "MISO GPIO 18", "CLK GPIO 16", "CS GPIO 17"}));
     TEST_ASSERT_EQUAL_UINT32(1, p.size());
-    expectScreen("MO IO13 MI IO10 ", "CK IO12 CS IO11 ", p[0]);
+    expectScreen("MO IO7  MI IO4  ", "CK IO6  CS IO5  ", p[0]);
 }
 
 void test_three_pins() {
     auto p = LcdScreenTransformer::pinPages(cfg("2WIRE", {"DATA GPIO 11", "CLK GPIO 12", "RST GPIO 14"}));
     TEST_ASSERT_EQUAL_UINT32(1, p.size());
-    expectScreen("DI IO11 CK IO12 ", "RS IO14         ", p[0]);
+    expectScreen("DI IO2  CK IO1  ", "RS G14          ", p[0]);
 }
 
 void test_abbreviations() {
@@ -92,17 +92,17 @@ void test_abbreviations() {
                   "SDA GPIO 5", "SCL GPIO 6", "DATA GPIO 7", "DI GPIO 8",
                   "DO GPIO 9", "TX GPIO 10"}));
     TEST_ASSERT_EQUAL_UINT32(3, p.size());
-    expectScreen("CK IO1  CK IO2  ", "CK IO3  CS IO4  ", p[0]);
-    expectScreen("DA IO5  CL IO6  ", "DI IO7  DI IO8  ", p[1]);
-    expectScreen("DO IO9  TX IO10 ", "                ", p[2]);
+    expectScreen("CK G1   CK G2   ", "CK G3   CS G4   ", p[0]);
+    expectScreen("DA G5   CL G6   ", "DI G7   DI G8   ", p[1]);
+    expectScreen("DO G9   TX IO3  ", "                ", p[2]);
 }
 
 void test_five_pins_two_pages() {
     auto p = LcdScreenTransformer::pinPages(
         cfg("JTAG", {"SCAN GPIO 1", "SCAN GPIO 2", "SCAN GPIO 3", "SCAN GPIO 4", "SCAN GPIO 5"}));
     TEST_ASSERT_EQUAL_UINT32(2, p.size());
-    expectScreen("SC IO5          ", "                ", p[1]);
-    expectScreen("SC IO1  SC IO2  ", "SC IO3  SC IO4  ", p[0]);
+    expectScreen("SC G5           ", "                ", p[1]);
+    expectScreen("SC G1   SC G2   ", "SC G3   SC G4   ", p[0]);
 }
 
 void test_jtag_ellipsis_keeps_fourth_pin() {
@@ -110,32 +110,32 @@ void test_jtag_ellipsis_keeps_fourth_pin() {
     auto p = LcdScreenTransformer::pinPages(
         cfg("JTAG", {"SCAN GPIO 4", "SCAN GPIO 5", "SCAN GPIO 6", "SCAN GPIO 7 ..."}));
     TEST_ASSERT_EQUAL_UINT32(1, p.size());
-    expectScreen("SC IO4  SC IO5  ", "SC IO6  SC IO7  ", p[0]);
+    expectScreen("SC G4   SC G5   ", "SC G6   SC G7   ", p[0]);
 }
 
 void test_multiword_two_pins_use_last_word() {
     auto p = LcdScreenTransformer::pinPages(cfg("RFID", {"RFID SDA GPIO 15", "RFID SCL GPIO 16"}));
     TEST_ASSERT_EQUAL_UINT32(1, p.size());
-    expectScreen("RFID  SDA  IO15 ", "GND   SCL  IO16 ", p[0]);
+    expectScreen("RFID  SDA  IO7  ", "GND   SCL  IO6  ", p[0]);
 }
 
 void test_multiword_many_pins_use_last_word() {
     auto p = LcdScreenTransformer::pinPages(
         cfg("INFRARED", {"IR TX GPIO 4", "IR RX GPIO 5", "CLK GPIO 12"}));
     TEST_ASSERT_EQUAL_UINT32(1, p.size());
-    TEST_ASSERT_EQUAL_STRING("TX IO4  RX IO5  ", p[0][0].c_str());
+    TEST_ASSERT_EQUAL_STRING("TX G4   RX G5   ", p[0][0].c_str());
 }
 
 void test_hduart_single_word_slash_name() {
     auto p = LcdScreenTransformer::pinPages(cfg("HDUART", {"RX/TX GPIO 17"}));
     TEST_ASSERT_EQUAL_UINT32(1, p.size());
-    TEST_ASSERT_EQUAL_STRING("HDUAR RX/T IO17 ", p[0][0].c_str());
+    TEST_ASSERT_EQUAL_STRING("HDUAR RX/T IO5  ", p[0][0].c_str());
 }
 
 void test_long_mode_name() {
     auto p = LcdScreenTransformer::pinPages(cfg("INFRARED", {"TX GPIO 4"}));
     TEST_ASSERT_EQUAL_UINT32(1, p.size());
-    expectScreen("INFRA TX   IO4  ", "GND             ", p[0]);
+    expectScreen("INFRA TX   G4   ", "GND             ", p[0]);
 }
 
 void test_no_pins() {

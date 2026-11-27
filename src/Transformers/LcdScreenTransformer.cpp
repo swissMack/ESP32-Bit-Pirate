@@ -49,8 +49,22 @@ std::string abbreviate(const std::string& name) {
     return name.substr(0, 2);
 }
 
+// A GPIO named as on the Bus Pirate 6 loom's heat shrink, as it lands on the
+// ESP32 Bit Pirate Dock (red VOUT on VIO): GPIO13 is IO0 ... GPIO15 is IO7.
+// A GPIO that is not on the dock's header shows as "G<number>".
+std::string loomLabel(const std::string& gpio) {
+    static const char* const loom[][2] = {
+        {"13", "IO0"}, {"12", "IO1"}, {"11", "IO2"}, {"10", "IO3"},
+        {"18", "IO4"}, {"17", "IO5"}, {"16", "IO6"}, {"15", "IO7"},
+    };
+    for (const auto& entry : loom) {
+        if (gpio == entry[0]) return entry[1];
+    }
+    return "G" + gpio;
+}
+
 std::string slot(const Pin& p) {
-    return fit(abbreviate(p.name) + " IO" + p.number, 8);
+    return fit(abbreviate(p.name) + " " + loomLabel(p.number), 8);
 }
 
 }  // namespace
@@ -78,7 +92,7 @@ std::vector<LcdScreen> LcdScreenTransformer::pinPages(const PinoutConfig& config
 
     // 1-2 pins: mode + name + IO on line 1, GND + second pin on line 2.
     if (pins.size() <= 2) {
-        auto cell = [](const Pin& p) { return fit(p.name, 4) + " IO" + p.number; };
+        auto cell = [](const Pin& p) { return fit(p.name, 4) + " " + loomLabel(p.number); };
         std::string l1 = fit(config.getMode(), 5) + " " + fit(cell(pins[0]), 10);
         std::string l2 = fit("GND", 6);
         if (pins.size() == 2) l2 += cell(pins[1]);
