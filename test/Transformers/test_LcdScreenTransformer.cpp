@@ -138,6 +138,13 @@ void test_long_mode_name() {
     expectScreen("INFRA TX   G4   ", "GND             ", p[0]);
 }
 
+void test_led_three_wire() {
+    auto p = LcdScreenTransformer::pinPages(
+        cfg("LED", {"DATA GPIO 15", "CLOCK GPIO 16", "LED COUNT 128", "ws2812"}));
+    TEST_ASSERT_EQUAL_UINT32(1, p.size());
+    expectScreen("LED   DATA IO7  ", "GND   5V        ", p[0]);
+}
+
 void test_no_pins() {
     TEST_ASSERT_TRUE(LcdScreenTransformer::pinPages(cfg("LED", {"LED COUNT 16", "apa102"})).empty());
     TEST_ASSERT_TRUE(LcdScreenTransformer::pinPages(cfg("HIZ", {})).empty());
@@ -166,5 +173,6 @@ void runLcdScreenTransformerTests() {
     RUN_TEST(test_multiword_many_pins_use_last_word);
     RUN_TEST(test_hduart_single_word_slash_name);
     RUN_TEST(test_long_mode_name);
+    RUN_TEST(test_led_three_wire);
     RUN_TEST(test_no_pins);
 }

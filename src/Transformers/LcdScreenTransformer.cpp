@@ -1,5 +1,7 @@
 #include "LcdScreenTransformer.h"
 
+#include <algorithm>
+
 namespace {
 
 constexpr size_t kWidth = 16;
@@ -87,8 +89,18 @@ LcdScreen LcdScreenTransformer::adapter(const std::string& name) {
 
 std::vector<LcdScreen> LcdScreenTransformer::pinPages(const PinoutConfig& config) {
     std::vector<LcdScreen> pages;
-    const auto pins = parsePins(config);
+    auto pins = parsePins(config);
     if (pins.empty()) return pages;
+
+    // LED strips are treated as 3-wire (WS2812 / NeoPixel: 5V, GND, DATA),
+    // the only kind this build drives: the clock pin is not shown, 5V is.
+    if (config.getMode() == "LED") {
+        auto it = std::find_if(pins.begin(), pins.end(), [](const Pin& p) { return p.name == "DATA"; });
+        if (it == pins.end()) return pages;
+        std::string l1 = fit("LED", 5) + " " + fit(fit(it->name, 4) + " " + loomLabel(it->number), 10);
+        pages.push_back({fit(l1, kWidth), fit(fit("GND", 6) + "5V", kWidth)});
+        return pages;
+    }
 
     // 1-2 pins: mode + name + IO on line 1, GND + second pin on line 2.
     if (pins.size() <= 2) {
