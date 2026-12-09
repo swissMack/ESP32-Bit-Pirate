@@ -6,82 +6,6 @@ namespace {
 constexpr uint8_t RS = 0x01;
 constexpr uint8_t EN = 0x04;
 constexpr uint8_t BACKLIGHT = 0x08;
-// Half an I2C clock period. 20 us (~25 kHz) gives the ESP32's own ~45 kOhm
-// pull-ups time to raise the lines; no external pull-ups are needed.
-constexpr uint8_t HALF_US = 20;
-}
-
-void Lcd1602::sdaHigh() { pinMode(sda, INPUT_PULLUP); }
-void Lcd1602::sdaLow() { digitalWrite(sda, LOW); pinMode(sda, OUTPUT); }
-void Lcd1602::sclHigh() { pinMode(scl, INPUT_PULLUP); }
-void Lcd1602::sclLow() { digitalWrite(scl, LOW); pinMode(scl, OUTPUT); }
-
-void Lcd1602::busFree() {
-    sdaHigh();
-    sclHigh();
-}
-
-bool Lcd1602::start() {
-    sdaHigh();
-    sclHigh();
-    delayMicroseconds(HALF_US);
-    sdaLow();
-    delayMicroseconds(HALF_US);
-    sclLow();
-    return true;
-}
-
-void Lcd1602::stop() {
-    sdaLow();
-    delayMicroseconds(HALF_US);
-    sclHigh();
-    delayMicroseconds(HALF_US);
-    sdaHigh();
-    delayMicroseconds(HALF_US);
-}
-
-bool Lcd1602::writeByteBus(uint8_t value) {
-    for (uint8_t i = 0; i < 8; i++) {
-        if (value & 0x80) sdaHigh(); else sdaLow();
-        value <<= 1;
-        delayMicroseconds(HALF_US);
-        sclHigh();
-        delayMicroseconds(HALF_US);
-        sclLow();
-    }
-    sdaHigh();                       // release for the ACK bit
-    delayMicroseconds(HALF_US);
-    sclHigh();
-    delayMicroseconds(HALF_US);
-    bool ack = digitalRead(sda) == LOW;
-    sclLow();
-    return ack;
-}
-
-uint8_t Lcd1602::readByteBus(bool ack) {
-    uint8_t value = 0;
-    sdaHigh();
-    for (uint8_t i = 0; i < 8; i++) {
-        delayMicroseconds(HALF_US);
-        sclHigh();
-        delayMicroseconds(HALF_US);
-        value = (value << 1) | (digitalRead(sda) ? 1 : 0);
-        sclLow();
-    }
-    if (ack) sdaLow(); else sdaHigh();
-    delayMicroseconds(HALF_US);
-    sclHigh();
-    delayMicroseconds(HALF_US);
-    sclLow();
-    sdaHigh();
-    return value;
-}
-
-bool Lcd1602::probe(uint8_t a) {
-    start();
-    bool ack = writeByteBus(a << 1);
-    stop();
-    return ack;
 }
 
 // A port write sets all eight PCF8574 outputs at once, so repeating it is
@@ -89,22 +13,14 @@ bool Lcd1602::probe(uint8_t a) {
 // 3.3 V-into-5 V bus with only internal pull-ups, one miss in many is normal.
 bool Lcd1602::sendPort(uint8_t value) {
     for (uint8_t attempt = 0; attempt < 3; attempt++) {
-        start();
-        bool ok = writeByteBus(addr << 1);
-        ok = ok && writeByteBus(value);
-        stop();
-        if (ok) return true;
-        recoverBus();
+        if (bus.write(addr, &value, 1)) return true;
+        bus.recover();
     }
     return false;
 }
 
 bool Lcd1602::readPort(uint8_t& value) {
-    start();
-    bool ok = writeByteBus((addr << 1) | 1);
-    if (ok) value = readByteBus(false);
-    stop();
-    return ok;
+    return bus.read(addr, &value, 1);
 }
 
 // Latches one nibble already placed on P4..P7 (plus RS/backlight bits).
@@ -145,37 +61,16 @@ bool Lcd1602::initLcd() {
     return ok;
 }
 
-// True if both lines idle high once released. The released lines use the
-// ESP32's internal pull-ups, so external ones are optional; an empty header
-// also reads high, and the address probe plus the port read-back in begin()
-// are what prove an LCD is there.
-bool Lcd1602::busHasPullups() {
-    busFree();
-    delayMicroseconds(100);
-    return digitalRead(sda) && digitalRead(scl);
-}
-
-// Frees a slave that holds SDA low: up to 9 SCL clocks, then a STOP.
-void Lcd1602::recoverBus() {
-    busFree();
-    delayMicroseconds(HALF_US);
-    for (uint8_t i = 0; i < 9 && digitalRead(sda) == LOW; i++) {
-        sclLow();
-        delayMicroseconds(HALF_US);
-        sclHigh();
-        delayMicroseconds(HALF_US);
-    }
-    stop();
-}
-
 bool Lcd1602::begin(uint8_t sdaPin, uint8_t sclPin) {
-    sda = sdaPin;
-    scl = sclPin;
     found = false;
-    recoverBus();
-    if (!busHasPullups()) return false;   // nothing attached, or no pull-ups
+    bus.begin(sdaPin, sclPin);
+    bus.recover();
+    // The released lines use the ESP32's internal pull-ups, so external ones
+    // are optional; the address probe plus the port read-back below are what
+    // prove an LCD is there.
+    if (!bus.busHasPullups()) return false;   // nothing attached, or no pull-ups
     for (uint8_t a : {uint8_t(0x27), uint8_t(0x3F)}) {
-        if (!probe(a)) continue;
+        if (!bus.probe(a)) continue;
         addr = a;
         // ACK alone is not proof: a port write must read back (P3 masked).
         uint8_t back = 0;
