@@ -7,7 +7,7 @@
 namespace {
 constexpr uint32_t PAGE_MS = 3000;
 constexpr uint32_t SPLASH_MS = 2000;
-constexpr uint32_t RETRY_MS = 1000;
+constexpr uint32_t REFRESH_MS = 5000;
 constexpr uint32_t TASK_STACK = 3072;
 
 // Holds the mutex for the lifetime of the scope.
@@ -30,9 +30,10 @@ void OledView::initialize() {
 
     bus.begin(sda, scl);
     bus.recover();
-    if (!bus.busHasPullups()) return;   // a line held low: nothing usable attached
-    if (!oled.begin()) return;
+    bool found = oled.begin();
 
+    // The task runs even with no display found: the periodic refresh picks
+    // up one plugged in later.
     mutex = xSemaphoreCreateMutex();
     timer = xTimerCreate("oledpage", pdMS_TO_TICKS(PAGE_MS), pdTRUE, this, onPageTimer);
     if (mutex == nullptr || timer == nullptr) return;
@@ -41,7 +42,7 @@ void OledView::initialize() {
     ready = true;
 
     xTaskNotifyGive(task);
-    vTaskDelay(pdMS_TO_TICKS(SPLASH_MS));
+    if (found) vTaskDelay(pdMS_TO_TICKS(SPLASH_MS));   // no display: do not hold up the boot
 }
 
 void OledView::showScreen(const OledScreen& screen) {
@@ -54,17 +55,21 @@ void OledView::drawTask(void* self) {
 }
 
 void OledView::drawLoop() {
-    bool failed = false;
     for (;;) {
-        // Wait for a new screen; while the last write failed, also wake up
-        // every second to try again.
-        ulTaskNotifyTake(pdTRUE, failed ? pdMS_TO_TICKS(RETRY_MS) : portMAX_DELAY);
+        // A new screen: send the rows that changed. Every 5 s with nothing
+        // new: re-init and redraw everything, which brings back a display
+        // that was plugged in late, replugged or browned out.
+        bool posted = ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(REFRESH_MS)) > 0;
         OledScreen next;
         {
             Lock lock(mutex);
             next = wanted;
         }
-        failed = !oled.writeRows(next);
+        if (posted) {
+            oled.writeRows(next);
+        } else {
+            oled.refresh(next);
+        }
     }
 }
 

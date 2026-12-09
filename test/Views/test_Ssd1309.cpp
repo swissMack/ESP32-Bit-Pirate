@@ -132,6 +132,54 @@ void test_write_rows_absent_is_noop() {
     TEST_ASSERT_EQUAL_UINT32(0, bus.writes.size());
 }
 
+// The periodic refresh re-sends the init sequence without "display off"
+// (0xAE), so a running screen never blinks.
+std::vector<uint8_t> refreshInit() {
+    std::vector<uint8_t> v = kInit;
+    v.erase(v.begin() + 1);   // drop 0xAE after the control byte
+    return v;
+}
+
+void test_refresh_redraws_all_rows_without_blink() {
+    FakeI2cBus bus;
+    bus.present = {0x3C};
+    Ssd1309 oled(bus);
+    TEST_ASSERT_TRUE(oled.begin());
+    OledScreen s = blank();
+    s[0] = "I2C";
+    TEST_ASSERT_TRUE(oled.writeRows(s));
+    bus.writes.clear();
+    TEST_ASSERT_TRUE(oled.refresh(s));
+    auto init = refreshInit();
+    TEST_ASSERT_EQUAL_UINT32(init.size(), bus.writes[0].size());
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(init.data(), bus.writes[0].data(), init.size());
+    TEST_ASSERT_EQUAL_UINT32(8, dataWrites(bus));
+}
+
+// A display plugged in after boot (or after an unplug the bus could not see)
+// is found and started by the next refresh.
+void test_refresh_finds_late_display() {
+    FakeI2cBus bus;
+    Ssd1309 oled(bus);
+    TEST_ASSERT_FALSE(oled.begin());
+    bus.present = {0x3D};
+    OledScreen s = blank();
+    s[0] = "USB";
+    TEST_ASSERT_TRUE(oled.refresh(s));
+    TEST_ASSERT_TRUE(oled.present());
+    TEST_ASSERT_EQUAL_HEX8(0x3D, oled.address());
+    TEST_ASSERT_EQUAL_UINT32(8, dataWrites(bus));
+}
+
+void test_refresh_absent_sends_nothing() {
+    FakeI2cBus bus;
+    Ssd1309 oled(bus);
+    oled.begin();
+    bus.writes.clear();
+    TEST_ASSERT_FALSE(oled.refresh(blank()));
+    TEST_ASSERT_EQUAL_UINT32(0, bus.writes.size());
+}
+
 }  // namespace ssd1309_tests
 
 void runSsd1309Tests() {
@@ -144,4 +192,7 @@ void runSsd1309Tests() {
     RUN_TEST(test_write_rows_reinits_after_failure);
     RUN_TEST(test_write_rows_failed_reinit_returns_false);
     RUN_TEST(test_write_rows_absent_is_noop);
+    RUN_TEST(test_refresh_redraws_all_rows_without_blink);
+    RUN_TEST(test_refresh_finds_late_display);
+    RUN_TEST(test_refresh_absent_sends_nothing);
 }

@@ -15,15 +15,15 @@
 // Status OLED (2.42" SSD1309, 128x64): shows the boot splash, the connection
 // (Wi-Fi IP or USB), the current mode's loom wiring (one row per wire, with
 // its colour; paged every 3 s only when it does not fit), or the adapter
-// name. If no display answers, every method returns immediately and the
-// firmware behaves exactly as without it.
+// name. With no display attached the firmware behaves as without it: callers
+// only post screens, and the task's probe every 5 s is a NACK on GPIO 8/9.
 //
 // Drawing runs in its own low-priority task: a full screen takes about half a
 // second of bit-banged I2C, and show() is called on the command path and
 // inside sampling loops, so callers only post the wanted screen and return.
-// The task always draws the latest posted screen; after a failed write
-// (display unplugged or browned out) it retries every second, so a replugged
-// display comes back by itself. Only the task touches the Ssd1309 after
+// The task always draws the latest posted screen, and every 5 s it re-inits
+// the display and redraws everything, so a display plugged in after boot,
+// replugged or browned out comes back by itself within 5 s. Only the task touches the Ssd1309 after
 // initialize(); the mutex guards the page state and the wanted screen.
 class OledView : public NoScreenDeviceView {
 public:

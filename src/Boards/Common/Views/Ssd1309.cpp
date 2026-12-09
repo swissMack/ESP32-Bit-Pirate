@@ -39,21 +39,45 @@ bool Ssd1309::send(const uint8_t* data, size_t len) {
     return false;
 }
 
+bool Ssd1309::findDisplay() {
+    for (uint8_t a : {uint8_t(0x3C), uint8_t(0x3D)}) {
+        if (bus.probe(a)) {
+            addr = a;
+            return true;
+        }
+    }
+    return false;
+}
+
 bool Ssd1309::begin() {
     found = false;
     needsInit = false;
     valid.fill(false);
-    for (uint8_t a : {uint8_t(0x3C), uint8_t(0x3D)}) {
-        if (!bus.probe(a)) continue;
-        addr = a;
-        if (!send(INIT, sizeof(INIT))) return false;
+    if (!findDisplay()) return false;
+    if (!send(INIT, sizeof(INIT))) return false;
+    found = true;
+    OledScreen blank;
+    blank.fill(std::string());
+    writeRows(blank);
+    return true;
+}
+
+bool Ssd1309::refresh(const OledScreen& screen) {
+    if (!found) {
+        if (!findDisplay()) return false;
         found = true;
-        OledScreen blank;
-        blank.fill(std::string());
-        writeRows(blank);
-        return true;
     }
-    return false;
+    // INIT without its leading 0xAE (display off): control byte, then the rest.
+    uint8_t cmds[sizeof(INIT) - 1];
+    cmds[0] = CONTROL_COMMANDS;
+    for (size_t i = 2; i < sizeof(INIT); i++) cmds[i - 1] = INIT[i];
+    if (!send(cmds, sizeof(cmds))) {
+        needsInit = true;
+        return false;
+    }
+    needsInit = false;
+    valid.fill(false);
+    return writeRows(screen);
 }
 
 bool Ssd1309::present() const { return found; }
