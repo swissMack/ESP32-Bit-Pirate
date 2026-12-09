@@ -17,8 +17,9 @@ public:
     bool begin();
     bool present() const;
     uint8_t address() const;
-    // False if absent or on a NACK that survived the retries; the rows not
-    // confirmed are sent again on the next call.
+    // False if absent or on a NACK that survived the retries. After a failure
+    // the display may have lost power, so the next call re-probes, re-inits
+    // and resends every row.
     bool writeRows(const OledScreen& screen);
 
 private:
@@ -29,6 +30,7 @@ private:
     II2cBus& bus;
     uint8_t addr = 0;
     bool found = false;
+    bool needsInit = false;   // a write failed: init again before the next one
     std::array<Pixels, 8> shown{};   // what each row last showed, as pixels
     std::array<bool, 8> valid{};
 };

@@ -41,6 +41,7 @@ bool Ssd1309::send(const uint8_t* data, size_t len) {
 
 bool Ssd1309::begin() {
     found = false;
+    needsInit = false;
     valid.fill(false);
     for (uint8_t a : {uint8_t(0x3C), uint8_t(0x3D)}) {
         if (!bus.probe(a)) continue;
@@ -69,11 +70,19 @@ bool Ssd1309::writeRow(uint8_t row, const Pixels& pixels) {
 
 bool Ssd1309::writeRows(const OledScreen& screen) {
     if (!found) return false;
+    if (needsInit) {
+        if (!bus.probe(addr) || !send(INIT, sizeof(INIT))) return false;
+        needsInit = false;
+        valid.fill(false);   // a re-powered panel's RAM is undefined
+    }
     for (uint8_t row = 0; row < 8; row++) {
         Pixels pixels = OledFrame::renderRow(screen[row]);
         if (valid[row] && shown[row] == pixels) continue;
         valid[row] = false;
-        if (!writeRow(row, pixels)) return false;
+        if (!writeRow(row, pixels)) {
+            needsInit = true;
+            return false;
+        }
         shown[row] = pixels;
         valid[row] = true;
     }

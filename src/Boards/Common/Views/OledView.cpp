@@ -7,6 +7,8 @@
 namespace {
 constexpr uint32_t PAGE_MS = 3000;
 constexpr uint32_t SPLASH_MS = 2000;
+constexpr uint32_t RETRY_MS = 1000;
+constexpr uint32_t TASK_STACK = 3072;
 
 // Holds the mutex for the lifetime of the scope.
 class Lock {
@@ -34,15 +36,36 @@ void OledView::initialize() {
     mutex = xSemaphoreCreateMutex();
     timer = xTimerCreate("oledpage", pdMS_TO_TICKS(PAGE_MS), pdTRUE, this, onPageTimer);
     if (mutex == nullptr || timer == nullptr) return;
+    wanted = OledScreenTransformer::splash(GlobalState::getInstance().getVersion());
+    if (xTaskCreate(drawTask, "oleddraw", TASK_STACK, this, tskIDLE_PRIORITY + 1, &task) != pdPASS) return;
     ready = true;
 
-    Lock lock(mutex);
-    showScreen(OledScreenTransformer::splash(GlobalState::getInstance().getVersion()));
+    xTaskNotifyGive(task);
     vTaskDelay(pdMS_TO_TICKS(SPLASH_MS));
 }
 
 void OledView::showScreen(const OledScreen& screen) {
-    oled.writeRows(screen);
+    wanted = screen;
+    xTaskNotifyGive(task);
+}
+
+void OledView::drawTask(void* self) {
+    static_cast<OledView*>(self)->drawLoop();
+}
+
+void OledView::drawLoop() {
+    bool failed = false;
+    for (;;) {
+        // Wait for a new screen; while the last write failed, also wake up
+        // every second to try again.
+        ulTaskNotifyTake(pdTRUE, failed ? pdMS_TO_TICKS(RETRY_MS) : portMAX_DELAY);
+        OledScreen next;
+        {
+            Lock lock(mutex);
+            next = wanted;
+        }
+        failed = !oled.writeRows(next);
+    }
 }
 
 void OledView::stopPaging() {

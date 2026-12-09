@@ -9,6 +9,7 @@
 
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
+#include <freertos/task.h>
 #include <freertos/timers.h>
 
 // Status OLED (2.42" SSD1309, 128x64): shows the boot splash, the connection
@@ -17,8 +18,13 @@
 // name. If no display answers, every method returns immediately and the
 // firmware behaves exactly as without it.
 //
-// All Ssd1309 access and all page state sit behind one mutex, so a mode
-// change can never interleave with the paging timer and tear a screen.
+// Drawing runs in its own low-priority task: a full screen takes about half a
+// second of bit-banged I2C, and show() is called on the command path and
+// inside sampling loops, so callers only post the wanted screen and return.
+// The task always draws the latest posted screen; after a failed write
+// (display unplugged or browned out) it retries every second, so a replugged
+// display comes back by itself. Only the task touches the Ssd1309 after
+// initialize(); the mutex guards the page state and the wanted screen.
 class OledView : public NoScreenDeviceView {
 public:
     OledView(uint8_t sda, uint8_t scl);
@@ -33,8 +39,10 @@ public:
 
 private:
     static void onPageTimer(TimerHandle_t timer);
+    static void drawTask(void* self);
+    void drawLoop();
     void advancePage();
-    void showScreen(const OledScreen& screen);  // caller holds the mutex
+    void showScreen(const OledScreen& screen);  // caller holds the mutex; posts it to the task
     void stopPaging();                          // caller holds the mutex
 
     uint8_t sda;
@@ -45,6 +53,8 @@ private:
     bool ready = false;         // display found
     SemaphoreHandle_t mutex = nullptr;
     TimerHandle_t timer = nullptr;
+    TaskHandle_t task = nullptr;
+    OledScreen wanted;
     std::vector<OledScreen> pages;
     size_t pageIndex = 0;
 };

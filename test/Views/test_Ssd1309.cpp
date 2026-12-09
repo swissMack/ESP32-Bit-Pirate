@@ -86,19 +86,41 @@ void test_write_rows_stops_on_nack() {
     TEST_ASSERT_TRUE(bus.writes.size() <= 3);
 }
 
-void test_write_rows_resends_after_failure() {
+// A failed write may mean the display lost power (replugged, brown-out): it
+// then wakes up blank and switched off, so the next write starts with a fresh
+// init and resends every row.
+void test_write_rows_reinits_after_failure() {
     FakeI2cBus bus;
     bus.present = {0x3C};
     Ssd1309 oled(bus);
     TEST_ASSERT_TRUE(oled.begin());
     OledScreen s = blank();
     s[0] = "x";
+    TEST_ASSERT_TRUE(oled.writeRows(s));
     bus.nackAfter = bus.okWrites;
+    s[1] = "y";
     TEST_ASSERT_FALSE(oled.writeRows(s));
     bus.nackAfter = 0;
     bus.writes.clear();
     TEST_ASSERT_TRUE(oled.writeRows(s));
-    TEST_ASSERT_EQUAL_UINT32(1, dataWrites(bus));
+    TEST_ASSERT_TRUE(bus.writes.size() >= 1);
+    TEST_ASSERT_EQUAL_UINT32(kInit.size(), bus.writes[0].size());
+    TEST_ASSERT_EQUAL_UINT8_ARRAY(kInit.data(), bus.writes[0].data(), kInit.size());
+    TEST_ASSERT_EQUAL_UINT32(8, dataWrites(bus));
+}
+
+void test_write_rows_failed_reinit_returns_false() {
+    FakeI2cBus bus;
+    bus.present = {0x3C};
+    Ssd1309 oled(bus);
+    TEST_ASSERT_TRUE(oled.begin());
+    bus.present.clear();   // unplugged
+    OledScreen s = blank();
+    s[0] = "x";
+    TEST_ASSERT_FALSE(oled.writeRows(s));   // fails, marks for re-init
+    bus.writes.clear();
+    TEST_ASSERT_FALSE(oled.writeRows(s));   // re-probe NACKs: no writes
+    TEST_ASSERT_EQUAL_UINT32(0, bus.writes.size());
 }
 
 void test_write_rows_absent_is_noop() {
@@ -119,6 +141,7 @@ void runSsd1309Tests() {
     RUN_TEST(test_begin_sends_init_sequence);
     RUN_TEST(test_write_rows_only_changed);
     RUN_TEST(test_write_rows_stops_on_nack);
-    RUN_TEST(test_write_rows_resends_after_failure);
+    RUN_TEST(test_write_rows_reinits_after_failure);
+    RUN_TEST(test_write_rows_failed_reinit_returns_false);
     RUN_TEST(test_write_rows_absent_is_noop);
 }
