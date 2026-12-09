@@ -3,7 +3,7 @@
 #ifdef DEVICE_S3DEVKIT
 
 #include "Boards/Common/Views/RgbLedView.h"
-#include "Boards/Common/Views/LcdView.h"
+#include "Boards/Common/Views/OledView.h"
 #include "Boards/Common/Views/CompositeDeviceView.h"
 #include "Boards/Common/Inputs/DefaultInput.h"
 #include "Boards/Common/Serial/BoardHostSerial.h"
@@ -18,8 +18,14 @@ public:
 private:
     BoardHostSerial hostSerial;
     RgbLedView ledView{LED_PIN};
-    LcdView lcdView{LCD_SDA_PIN, LCD_SCL_PIN};
-    CompositeDeviceView deviceView{ledView, lcdView};
+#ifdef OLED_SDA_PIN
+    // Status OLED on its own two GPIOs; boards without the flags keep the
+    // plain LED view.
+    OledView oledView{OLED_SDA_PIN, OLED_SCL_PIN};
+    CompositeDeviceView deviceView{ledView, oledView};
+#else
+    RgbLedView& deviceView = ledView;
+#endif
     DefaultInput deviceInput;
 };
 
