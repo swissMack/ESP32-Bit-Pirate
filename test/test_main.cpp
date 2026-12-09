@@ -9,6 +9,8 @@
 #include "../src/Transformers/InstructionTransformer.cpp"
 #include "../src/Transformers/PinoutTransformer.cpp"
 #include "../src/Transformers/LcdScreenTransformer.cpp"
+#include "../src/Boards/Common/Views/OledFrame.cpp"
+#include "../src/Boards/Common/Views/Ssd1309.cpp"
 #include "../src/Transformers/AtTransformer.cpp"
 #include "../src/Transformers/InfraredRemoteTransformer.cpp"
 #include "../src/Transformers/Bpio2Transformer.cpp"
@@ -64,6 +66,8 @@
 #include "Transformers/test_PinoutTransformer.cpp"
 #include "Transformers/test_LcdScreenTransformer.cpp"
 #include "Views/test_CompositeDeviceView.cpp"
+#include "Views/test_OledFrame.cpp"
+#include "Views/test_Ssd1309.cpp"
 #include "Transformers/test_AtTransformer.cpp"
 #include "Transformers/test_InfraredRemoteTransformer.cpp"
 #include "Transformers/test_Bpio2Transformer.cpp"
@@ -131,6 +135,8 @@ int main(int, char**) {
     runPinoutTransformerTests();
     runLcdScreenTransformerTests();
     runCompositeDeviceViewTests();
+    runOledFrameTests();
+    runSsd1309Tests();
     runAtTransformerTests();
     runInfraredRemoteTransformerTests();
     runBpio2TransformerTests();
