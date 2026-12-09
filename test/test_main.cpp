@@ -8,7 +8,9 @@
 #include "../src/Transformers/TerminalCommandTransformer.cpp"
 #include "../src/Transformers/InstructionTransformer.cpp"
 #include "../src/Transformers/PinoutTransformer.cpp"
+#include "../src/Transformers/LoomPins.cpp"
 #include "../src/Transformers/LcdScreenTransformer.cpp"
+#include "../src/Transformers/OledScreenTransformer.cpp"
 #include "../src/Boards/Common/Views/OledFrame.cpp"
 #include "../src/Boards/Common/Views/Ssd1309.cpp"
 #include "../src/Transformers/AtTransformer.cpp"
@@ -65,6 +67,7 @@
 #include "Transformers/test_InstructionTransformer.cpp"
 #include "Transformers/test_PinoutTransformer.cpp"
 #include "Transformers/test_LcdScreenTransformer.cpp"
+#include "Transformers/test_OledScreenTransformer.cpp"
 #include "Views/test_CompositeDeviceView.cpp"
 #include "Views/test_OledFrame.cpp"
 #include "Views/test_Ssd1309.cpp"
@@ -134,6 +137,7 @@ int main(int, char**) {
     runInstructionTransformerTests();
     runPinoutTransformerTests();
     runLcdScreenTransformerTests();
+    runOledScreenTransformerTests();
     runCompositeDeviceViewTests();
     runOledFrameTests();
     runSsd1309Tests();
