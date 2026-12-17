@@ -4,6 +4,7 @@
 
 #include "Boards/Common/Views/RgbLedView.h"
 #include "Boards/Common/Views/OledView.h"
+#include "Boards/Common/Views/RemoteView.h"
 #include "Boards/Common/Views/CompositeDeviceView.h"
 #include "Boards/Common/Inputs/DefaultInput.h"
 #include "Boards/Common/Serial/BoardHostSerial.h"
@@ -18,7 +19,11 @@ public:
 private:
     BoardHostSerial hostSerial;
     RgbLedView ledView{LED_PIN};
-#ifdef OLED_SDA_PIN
+#if defined(REMOTE_TX_PIN)
+    // Link to the Waveshare touch screen on two GPIOs (s3-devkit-touch).
+    RemoteView remoteView{REMOTE_TX_PIN, REMOTE_RX_PIN};
+    CompositeDeviceView deviceView{ledView, remoteView};
+#elif defined(OLED_SDA_PIN)
     // Status OLED on its own two GPIOs; boards without the flags keep the
     // plain LED view.
     OledView oledView{OLED_SDA_PIN, OLED_SCL_PIN};

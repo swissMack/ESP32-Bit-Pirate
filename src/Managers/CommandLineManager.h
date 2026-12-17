@@ -18,8 +18,12 @@ public:
 
     void waitPress();
     std::string readCommand(const std::string& mode);
+    // Checked while no key is waiting: when it returns true, readCommand
+    // gives up the line being typed and returns "" (the touch screen's HiZ).
+    void setInterrupt(bool (*check)()) { interrupt = check; }
 
 private:
+    bool (*interrupt)() = nullptr;
     static constexpr size_t MAX_COMMAND_LENGTH = 512;
 
     ITerminalView& terminalView;

@@ -11,6 +11,7 @@
 #include "../src/Transformers/LoomPins.cpp"
 #include "../src/Transformers/LcdScreenTransformer.cpp"
 #include "../src/Transformers/OledScreenTransformer.cpp"
+#include "../src/Transformers/RemoteLinkTransformer.cpp"
 #include "../src/Boards/Common/Views/OledFrame.cpp"
 #include "../src/Boards/Common/Views/Ssd1309.cpp"
 #include "../src/Transformers/AtTransformer.cpp"
@@ -68,6 +69,8 @@
 #include "Transformers/test_PinoutTransformer.cpp"
 #include "Transformers/test_LcdScreenTransformer.cpp"
 #include "Transformers/test_OledScreenTransformer.cpp"
+#include "Transformers/test_RemoteLinkTransformer.cpp"
+#include "States/test_RemoteHizRequest.cpp"
 #include "Views/test_CompositeDeviceView.cpp"
 #include "Views/test_OledFrame.cpp"
 #include "Views/test_Ssd1309.cpp"
@@ -138,6 +141,8 @@ int main(int, char**) {
     runPinoutTransformerTests();
     runLcdScreenTransformerTests();
     runOledScreenTransformerTests();
+    runRemoteLinkTransformerTests();
+    runRemoteHizRequestTests();
     runCompositeDeviceViewTests();
     runOledFrameTests();
     runSsd1309Tests();

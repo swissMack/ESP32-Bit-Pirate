@@ -1,4 +1,5 @@
 #include "ActionDispatcher.h"
+#include "States/RemoteHizRequest.h"
 
 /*
 Constructor
@@ -29,7 +30,16 @@ void ActionDispatcher::setup(TerminalTypeEnum terminalType, std::string terminal
 Run loop
 */
 void ActionDispatcher::run() {
+    // A HiZ tapped on the touch screen ends the wait at the prompt; one
+    // tapped during a command waits for it to finish. Either way it is
+    // applied here, between lines, and the fresh "HIZ> " prompt tells the
+    // app (bitpirate.cli: HizFromScreenError).
+    provider.getCommandLineManager().setInterrupt(RemoteHizRequest::pending);
     while (true) {
+        if (RemoteHizRequest::take()) {
+            provider.getTerminalView().println("");
+            setCurrentMode(ModeEnum::HIZ);
+        }
         const auto mode =
             ModeEnumMapper::toString(state.getCurrentMode());
 

@@ -273,6 +273,28 @@ void test_terminal_transcript_matches_legacy_action_dispatcher_behavior() {
     );
 }
 
+bool interruptNow = false;
+bool interruptCheck() { return interruptNow; }
+
+void test_an_interrupt_ends_the_wait_without_a_command() {
+    CommandLineFixture fixture;
+    fixture.manager.setInterrupt(interruptCheck);
+    interruptNow = true;  // e.g. HiZ tapped on the touch screen
+    fixture.terminalInput.queue({'a', KEY_NONE, 'b', '\r'});
+    TEST_ASSERT_TRUE(fixture.manager.readCommand("I2C").empty());
+    interruptNow = false;
+    fixture.manager.setInterrupt(nullptr);
+}
+
+void test_no_interrupt_reads_as_before() {
+    CommandLineFixture fixture;
+    fixture.manager.setInterrupt(interruptCheck);
+    interruptNow = false;
+    fixture.terminalInput.queue({'a', KEY_NONE, 'b', '\r'});
+    TEST_ASSERT_EQUAL_STRING("ab", fixture.manager.readCommand("I2C").c_str());
+    fixture.manager.setInterrupt(nullptr);
+}
+
 }  // namespace command_line_manager_tests
 
 void runCommandLineManagerTests() {
@@ -289,4 +311,6 @@ void runCommandLineManagerTests() {
     RUN_TEST(test_cardputer_sequences_keep_standalone_behavior);
     RUN_TEST(test_incomplete_and_unknown_escape_sequences_are_consumed_as_before);
     RUN_TEST(test_terminal_transcript_matches_legacy_action_dispatcher_behavior);
+    RUN_TEST(test_an_interrupt_ends_the_wait_without_a_command);
+    RUN_TEST(test_no_interrupt_reads_as_before);
 }

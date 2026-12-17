@@ -28,7 +28,10 @@ std::string CommandLineManager::readCommand(const std::string& mode) {
     while (true) {
         deviceInput.readChar(); // to check shutdown request for T-Embeds
         char c = terminalInput.readChar();
-        if (c == KEY_NONE) continue;
+        if (c == KEY_NONE) {
+            if (interrupt != nullptr && interrupt()) return "";
+            continue;
+        }
 
         if (handleCardputerEscapeSequence(c, cursorIndex, inputLine, mode)) continue;
         if (handleEscapeSequence(c, inputLine, cursorIndex, mode)) continue;
