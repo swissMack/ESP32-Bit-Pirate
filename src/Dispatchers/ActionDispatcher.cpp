@@ -38,6 +38,13 @@ void ActionDispatcher::run() {
     while (true) {
         if (RemoteHizRequest::take()) {
             provider.getTerminalView().println("");
+            if (state.getCurrentMode() == ModeEnum::DIO) {
+                // Stop levels, PWM and servos DIO left on the loom.
+                for (uint8_t pin : RemoteHizRequest::DOCK_GPIOS) {
+                    provider.getPinService().detachSignal(pin);
+                    provider.getPinService().setInput(pin);
+                }
+            }
             setCurrentMode(ModeEnum::HIZ);
         }
         const auto mode =
