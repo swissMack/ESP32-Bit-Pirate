@@ -28,6 +28,8 @@ public:
     // The pins DIO commands have touched, as "PWM GPIO 13" lines for the screens.
     std::vector<std::string> pinLines() const { return roles.lines(); }
     void clearPinRoles() { roles.clearAll(); }
+    // Entering DIO: pins left pulled up or down show as PULLUP / PULLDOWN.
+    void seedPullRoles();
 
 private:
     ITerminalView& terminalView;

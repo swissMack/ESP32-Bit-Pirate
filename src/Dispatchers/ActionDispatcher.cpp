@@ -151,7 +151,8 @@ void ActionDispatcher::dispatchCommand(const TerminalCommand& cmd) {
             break;
         case ModeEnum::DIO:
             provider.getDioController().handleCommand(cmd);
-            showDioPins();
+            // scan shows its own "SCAN" view: always put the DIO pins back.
+            showDioPins(cmd.getRoot() == "scan");
             break;
         case ModeEnum::LED:
             provider.getLedController().handleCommand(cmd);
@@ -398,6 +399,7 @@ void ActionDispatcher::setCurrentMode(ModeEnum newMode) {
 
     // No pinout for these modes, show some other infos
     if (newMode == ModeEnum::DIO) {
+        provider.getDioController().seedPullRoles();
         config.setMappings(provider.getDioController().pinLines());
         shownDioLines = config.getMappings();
     } else if (newMode == ModeEnum::WiFi) {
@@ -411,9 +413,9 @@ void ActionDispatcher::setCurrentMode(ModeEnum newMode) {
 /*
 DIO: show the pins its commands touched, when that changed
 */
-void ActionDispatcher::showDioPins() {
+void ActionDispatcher::showDioPins(bool force) {
     auto lines = provider.getDioController().pinLines();
-    if (lines == shownDioLines) return;
+    if (!force && lines == shownDioLines) return;
     shownDioLines = lines;
     PinoutConfig config = provider.getPinoutTransformer().build(ModeEnum::DIO);
     config.setMappings(lines);

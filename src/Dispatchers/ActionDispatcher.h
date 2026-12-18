@@ -46,6 +46,6 @@ private:
 
     // Release mode resources if needed
     void releaseMode(ModeEnum currentMode, ModeEnum newMode);
-    void showDioPins();
+    void showDioPins(bool force = false);
     std::vector<std::string> shownDioLines;
 };

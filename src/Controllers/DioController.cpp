@@ -160,6 +160,8 @@ void DioController::handleScan(const TerminalCommand& cmd) {
         if (pull == IPinService::PULL_UP)        pinService.setInputPullup(pin);
         else if (pull == IPinService::PULL_DOWN) pinService.setInputPullDown(pin);
         else                                    pinService.setInput(pin);
+        roles.set(pin, pull == IPinService::PULL_UP ? "PULLUP"
+                     : pull == IPinService::PULL_DOWN ? "PULLDOWN" : "IN");
     }
 
     // Init maps
@@ -809,6 +811,14 @@ bool DioController::isPinAllowed(uint8_t pin, const std::string& context) {
     }
 
     return true;
+}
+
+void DioController::seedPullRoles() {
+    for (uint8_t pin : pinService.getConfiguredPullPins()) {
+        auto pull = pinService.getPullType(pin);
+        if (pull == IPinService::PULL_UP) roles.set(pin, "PULLUP");
+        else if (pull == IPinService::PULL_DOWN) roles.set(pin, "PULLDOWN");
+    }
 }
 
 std::vector<std::string> DioController::buildPullConfigLines() {
