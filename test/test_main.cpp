@@ -70,6 +70,7 @@
 #include "Transformers/test_LcdScreenTransformer.cpp"
 #include "Transformers/test_OledScreenTransformer.cpp"
 #include "Transformers/test_RemoteLinkTransformer.cpp"
+#include "Transformers/test_DioPinRoles.cpp"
 #include "States/test_RemoteHizRequest.cpp"
 #include "Views/test_CompositeDeviceView.cpp"
 #include "Views/test_OledFrame.cpp"
@@ -142,6 +143,7 @@ int main(int, char**) {
     runLcdScreenTransformerTests();
     runOledScreenTransformerTests();
     runRemoteLinkTransformerTests();
+    runDioPinRolesTests();
     runRemoteHizRequestTests();
     runCompositeDeviceViewTests();
     runOledFrameTests();

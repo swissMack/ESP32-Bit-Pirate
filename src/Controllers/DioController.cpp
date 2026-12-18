@@ -84,22 +84,26 @@ void DioController::handleSetPin(const TerminalCommand& cmd) {
     switch (c) {
         case 'I':
             pinService.setInput(pin);
+            roles.set(pin, "IN");
             terminalView.println("DIO Set: GPIO " + std::to_string(pin) + " set to INPUT");
             break;
         case 'O':
             pinService.setOutput(pin);
+            roles.set(pin, "OUT");
             terminalView.println("DIO Set: GPIO " + std::to_string(pin) + " set to OUTPUT");
             break;
         case 'H':
         case '1':
             pinService.setOutput(pin);
             pinService.setHigh(pin);
+            roles.set(pin, "HIGH");
             terminalView.println("DIO Set: Pin " + std::to_string(pin) + " set to HIGH");
             break;
         case 'L':
         case '0':
             pinService.setOutput(pin);
             pinService.setLow(pin);
+            roles.set(pin, "LOW");
             terminalView.println("DIO Set: Pin " + std::to_string(pin) + " set to LOW");
             break;
         default:
@@ -359,6 +363,7 @@ void DioController::handlePullup(const TerminalCommand& cmd) {
     int pin = argTransformer.toUint8(cmd.getSubcommand());
     if (!isPinAllowed(pin, "Pullup")) return;
     pinService.setInputPullup(pin);
+    roles.set(pin, "PULLUP");
 
     terminalView.println("DIO Pullup: Set on GPIO " + std::to_string(pin));
 }
@@ -375,6 +380,7 @@ void DioController::handlePulldown(const TerminalCommand& cmd) {
     int pin = argTransformer.toUint8(cmd.getSubcommand());
     if (!isPinAllowed(pin, "Pulldown")) return;
     pinService.setInputPullDown(pin);
+    roles.set(pin, "PULLDOWN");
 
     terminalView.println("DIO Pulldown: Set on GPIO " + std::to_string(pin));
 }
@@ -479,6 +485,7 @@ void DioController::handlePwm(const TerminalCommand& cmd) {
          return;
     }
 
+    roles.set(pin, "PWM");
     terminalView.println("\nDIO PWM: GPIO " + std::to_string(pin) +
                          " (" + std::to_string(freq) + "Hz, " +
                          std::to_string(duty) + "% duty)... Use 'reset " + 
@@ -582,6 +589,7 @@ void DioController::handleTogglePin(const TerminalCommand& cmd) {
     
     uint8_t pin = argTransformer.toUint8(cmd.getSubcommand());
     if (!isPinAllowed(pin, "Toggle")) return;
+    roles.set(pin, "OUT");  // left driven when it ends
 
     uint32_t intervalMs = argTransformer.toUint32(args[0]);
     
@@ -641,6 +649,7 @@ void DioController::handleResetPin(const TerminalCommand& cmd) {
 
     // Reset Pullup
     pinService.setInput(pin);
+    roles.clear(pin);
 
     terminalView.println("DIO Reset: GPIO " + std::to_string(pin) + " to INPUT (no pull-up, no PWM).");
 }
@@ -662,6 +671,7 @@ void DioController::handleServo(const TerminalCommand& cmd) {
 
     uint8_t angle = argTransformer.parseHexOrDec(cmd.getArgs());
     pinService.setServoAngle(pin, angle);
+    roles.set(pin, "SERVO");
     terminalView.println("DIO Servo: Set GPIO " + std::to_string(pin) + 
                          " to angle " + std::to_string(angle) + 
                          "... Use 'reset " + std::to_string(pin) + "' to stop.");
@@ -684,6 +694,7 @@ void DioController::handlePulse(const TerminalCommand& cmd) {
 
     uint8_t pin = argTransformer.parseHexOrDec(cmd.getSubcommand());
     if (!isPinAllowed(pin, "Pulse")) return;
+    roles.set(pin, "OUT");  // left driven when it ends
 
     uint32_t durationUs = argTransformer.toUint32(cmd.getArgs());
 
@@ -726,6 +737,7 @@ void DioController::handleJamPin(const TerminalCommand& cmd) {
 
     uint8_t pin = argTransformer.toUint8(cmd.getSubcommand());
     if (!isPinAllowed(pin, "Jam")) return;
+    roles.set(pin, "OUT");  // left driven when it ends
 
 
     if (args.size() >= 1 && argTransformer.isValidNumber(args[0])) {

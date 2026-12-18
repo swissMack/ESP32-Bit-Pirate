@@ -151,6 +151,7 @@ void ActionDispatcher::dispatchCommand(const TerminalCommand& cmd) {
             break;
         case ModeEnum::DIO:
             provider.getDioController().handleCommand(cmd);
+            showDioPins();
             break;
         case ModeEnum::LED:
             provider.getLedController().handleCommand(cmd);
@@ -397,12 +398,25 @@ void ActionDispatcher::setCurrentMode(ModeEnum newMode) {
 
     // No pinout for these modes, show some other infos
     if (newMode == ModeEnum::DIO) {
-        config.setMappings(provider.getDioController().buildPullConfigLines());
+        config.setMappings(provider.getDioController().pinLines());
+        shownDioLines = config.getMappings();
     } else if (newMode == ModeEnum::WiFi) {
         config.setMappings(provider.getWifiController().buildWiFiLines());
     }
 
     // Show pinout for the mode
+    provider.getDeviceView().show(config);
+}
+
+/*
+DIO: show the pins its commands touched, when that changed
+*/
+void ActionDispatcher::showDioPins() {
+    auto lines = provider.getDioController().pinLines();
+    if (lines == shownDioLines) return;
+    shownDioLines = lines;
+    PinoutConfig config = provider.getPinoutTransformer().build(ModeEnum::DIO);
+    config.setMappings(lines);
     provider.getDeviceView().show(config);
 }
 
@@ -426,6 +440,9 @@ void ActionDispatcher::releaseMode(ModeEnum currentMode, ModeEnum newMode) {
 
         case ModeEnum::TwoWire:
             provider.getTwoWireController().ensureReleased();
+            break;
+        case ModeEnum::DIO:
+            provider.getDioController().clearPinRoles();
             break;
         case ModeEnum::LORA:
             provider.getLoRaController().ensureReleased();

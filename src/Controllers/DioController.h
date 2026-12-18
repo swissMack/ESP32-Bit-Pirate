@@ -13,6 +13,7 @@
 #include "Transformers/ArgTransformer.h"
 #include "Managers/UserInputManager.h"
 #include "Shells/HelpShell.h"
+#include "Transformers/DioPinRoles.h"
 
 class DioController {
 public:
@@ -24,6 +25,9 @@ public:
 
     // Build GPIO and pull configuration lines
     std::vector<std::string> buildPullConfigLines();
+    // The pins DIO commands have touched, as "PWM GPIO 13" lines for the screens.
+    std::vector<std::string> pinLines() const { return roles.lines(); }
+    void clearPinRoles() { roles.clearAll(); }
 
 private:
     ITerminalView& terminalView;
@@ -35,6 +39,7 @@ private:
     HelpShell& helpShell;
     UserInputManager& userInputManager;
     GlobalState& state = GlobalState::getInstance();
+    DioPinRoles roles;
 
     // Read digital value from a pin
     void handleReadPin(const TerminalCommand& cmd);
